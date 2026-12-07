@@ -1,0 +1,885 @@
+RESEARCH ARTICLE
+www.advancedscience.com
+A Novel Transfer Learning-Based Hybrid EEG-fNIRS
+Brain-Computer Interface for Intracerebral Hemorrhage
+Rehabilitation
+Danyang Chen, Jian Shi, Bo Tao, Xingwei Zhao, Zhixian Zhao, Shengjie Li, Yeguang Xu,
+Tao Ding, Peng Zhang, Qing Ye, Kuiyou Chen, Zhuojin Wu, Yingxin Tang, Wei Jiang,
+Kai Shu, Li Huang, Zheng You, Ping Zhang,* and Zhouping Tang*
+Motor imagery (MI)-based neurorehabilitation shows promise for
+intracerebral hemorrhage (ICH) recovery, yet conventional unimodal
+brain-computer interfaces (BCIs) face critical limitations in cross-subject
+generalization. This study presents a multimodal electroencephalography
+(EEG)-functional near-infrared spectroscopy (fNIRS) fusion framework
+incorporating a Wasserstein metric-driven source domain selection method
+that quantifies inter-subject neural distribution divergence. Through
+comparative neuroactivation analysis of 17 normal controls and 13 ICH
+patients during MI tasks, the transfer learning model achieved 74.87% mean
+classification accuracy on patient data when trained with optimally selected
+normal templates. Cross-validation on two public hybrid EEG-fNIRS datasets
+demonstrated generalizability, increasing baseline accuracy to 82.30% and
+87.24%, respectively. The proposed system synergistically combines the
+millisecond temporal resolution of EEG with the hemodynamic spatial
+specificity of fNIRS, establishing the first clinically viable multimodal analytical
+protocol for ICH rehabilitation. This paradigm advances neurotechnology
+translation by paving the way for personalized rehabilitation regimens
+through robust cross-subject neural pattern transfer while addressing the
+critical barrier of neurophysiological heterogeneity in post-ICH populations.
+D. Chen, Z. Zhao, S. Li, Y. Xu, Y. Tang, P. Zhang, Z. Tang
+Department of Neurology
+Tongji Hospital, Tongji Medical College
+Huazhong University of Science and Technology
+Wuhan, Hubei 430030, China
+E-mail: zhangping_tjh@hust.edu.cn; zptang@tjh.tjmu.edu.cn
+J. Shi, B. Tao, X. Zhao, T. Ding
+State Key Laboratory of Intelligent Manufacturing Equipment and Technol￾ogy
+Huazhong University of Science and Technology
+Wuhan, Hubei 430074, China
+The ORCID identification number(s) for the author(s) of this article
+can be found under https://doi.org/10.1002/advs.202505426
+© 2025 The Author(s). Advanced Science published by Wiley-VCH
+GmbH. This is an open access article under the terms of the Creative
+Commons Attribution License, which permits use, distribution and
+reproduction in any medium, provided the original work is properly cited.
+DOI: 10.1002/advs.202505426
+1. Introduction
+Stroke remains a leading global cause of
+long-term disability,[1] with 55–75% of sur￾vivors experiencing upper-limb motor im￾pairments that reduce functional indepen￾dence and socioeconomic well-being.[2–4]
+Intracerebral hemorrhage (ICH), compris￾ing 6.5–19.6% of all stroke cases world￾wide yet accounting for over 40% of stroke￾related deaths, poses unique neurorehabili￾tation challenges due to severe corticospinal
+tract damage and limited recovery.[5,6] Tra￾ditional rehabilitation paradigms demon￾strate limited efficacy in addressing post￾ICH motor deficits, particularly in upper￾limb‘ functional restoration-a critical de￾terminant of quality-of-life recovery. De￾spite these challenges, brain-computer in￾terface (BCI) technology emerges as a
+promising neuromodulatory approach, ca￾pable of bypassing damaged neural path￾ways by directly decoding motor inten￾tion signals from preserved cortical activity.
+P. Zhang
+Hubei Bioinformatics and Molecular Imaging Key Laboratory
+Department of Biomedical Engineering, College of Life Science and
+Technology
+Huazhong University of Science and Technology
+Wuhan, Hubei 430074, China
+Q. Ye
+Big Data and Artificial Intelligence Office, Tongji Hospital, Tongji Medical
+College
+Huazhong University of Science and Technology
+Wuhan, Hubei 430030, China
+K. Chen
+College of Computer Science and Technology
+Donghua University
+Shanghai 201620, China
+Z. Wu, W. Jiang, K. Shu
+Department of Neurosurgery
+Tongji Hospital
+Tongji Medical College
+Huazhong University of Science and Technology
+Wuhan, Hubei 430030, China
+Adv. Sci. 2025, 12, e05426 e05426 (1 of 16) © 2025 The Author(s). Advanced Science published by Wiley-VCH GmbH
+www.advancedsciencenews.com www.advancedscience.com
+BCIs establish direct neurophysiological communication
+channels by decoding cortical activity independently of periph￾eral neuromuscular pathways.[7] This approach has emerged as
+a promising neuromodulatory intervention for post-ICH reha￾bilitation. Neuroimaging evidence confirms that motor imagery
+(MI) activates sensorimotor networks akin to those engaged dur￾ing real movement,[8] enabling two major therapeutic pathways
+in ICH recovery: 1) functional compensation via neuroprosthetic
+control of assistive devices (e.g., robotic exoskeletons or virtual in￾terfaces) based on decoded motor intentions,[9–11] and 2) cortical
+reorganization guided by Hebbian plasticity-driven sensorimotor
+circuit remodeling with repeated MI training.[12] While MI-BCI
+exhibits transformative potential, its clinical impact hinges on
+three interdependent factors: robust signal acquisition, precise
+feature extraction of pathological neural signatures, and high￾accuracy classification- all of which pose significant technical
+challenges in present-day applications.
+MI-BCIs are categorized as invasive or non-invasive based on
+their neural signal acquisition methodologies, with non-invasive
+systems dominating clinical usage due to their advantages in
+safety and tolerability.[13,14] Electroencephalography (EEG), the
+most widely employed noninvasive modality, records cortical
+electrophysiological activity via scalp electrodes with millisec￾ond temporal resolution. Despite its portability and suitability
+for long-term monitoring, motion artifacts and limited spatial
+resolution can hinder decoding accuracy, particularly in the con￾text of ambulatory rehabilitation.[15] Consequently, research ef￾forts have pivoted toward multimodal paradigms, aiming to har￾ness complementary neurophysiological signals to enhance sys￾tem robustness.[16–19] On this basis, hybrid BCIs that assess
+both EEG signals and hemodynamic activity have attracted at￾tention. Hemodynamic parameters can be collected through
+positron emission tomography (PET), functional magnetic reso￾nance imaging (fMRI), and functional near-infrared spectroscopy
+(fNIRS). Among these, only fMRI and fNIRS can be recorded
+simultaneously with EEG. However, although fMRI offers high
+spatial resolution, its large size and high operating costs limit
+its widespread BCI usage. fNIRS is a noninvasive spectroscopic
+approach that is mounted on the scalp, monitoring changes in
+oxygenated (HbO) and deoxygenated hemoglobin (HbR) via dif￾ferential near-infrared light absorption, thereby indicating local
+brain activation. During regional activation, increased oxygen
+consumption and carbon dioxide production raise HbR levels
+while lowering HbO levels.[20] By combining the real-time elec￾trical brain activity tracking of EEG with the high spatiotemporal
+representation of blood flow of fNIRS, hybrid EEG-fNIRS BCIs
+capture immediate motor planning signals alongside extended
+cortical engagement.[21] While this methodological synergy offers
+a promising approach, it requires sophisticated feature fusion
+L. Huang
+Wuhan Neuracom Technology Development Co., Ltd
+Wuhan, Hubei 430206, China
+Z. You
+Microsystems Technology Center
+School of Mechanical Science and Engineering
+Huazhong University of Science and Technology
+Wuhan, Hubei 430074, China
+and classification strategies to optimally and effectively integrate
+the resultant heterogeneous neurophysiological information.
+Hybrid EEG-fNIRS BCIs face inherent challenges in tem￾poral synchronization and heterogeneous feature fusion. Cur￾rent implementations predominantly employ late-fusion strate￾gies, in which modality-specific features are manually extracted
+and concatenated postacquisition. Conventional approaches pre￾dominantly rely on engineered EEG features—such as com￾mon spatial patterns (CSP) for sensorimotor rhythm decoding—
+combined with fNIRS descriptors (e.g., mean, kurtosis) for
+support vector machine (SVM)/linear discriminant analysis
+classification.[22,23] Gao et al. demonstrated this approach by ap￾plying CSP to both EEG and fNIRS signals before SVM-based
+fusion, achieving limited cross-modal integration.[24] Recent ef￾forts explore deep learning architectures. Sun et al. compared lin￾ear fusion, tensor fusion, and pth-order polynomial fusion (pth￾PF) methods for hybrid signals,[19] while Kwa et al. proposed
+an fNIRS-guided attention network (FGANet)-an early-fusion de￾sign that transforms raw EEG-fNIRS data into 3D tensors with
+attention mechanisms.[16] Additionally, individual variability re￾mains a key concern in BCI research, prompting some EEG￾decoding algorithms to adopt transfer learning to improve cross￾subject generalizability and to ensure signal stability. For exam￾ple, the multi-source geometric metric transfer learning algo￾rithm aggregates multiple feature matrices through Euclidean
+alignment, thereby improving the distance representation be￾tween features.[25] Lee et al. used both within-paradigm and
+cross-paradigm transfer to control air conditioners using EEG
+signals, demonstrating the effectiveness of transfer learning be￾tween subjects and paradigms.[26] However, the application of
+transfer learning in hybrid EEG-fNIRS BCIs remains underex￾plored, highlighting a critical gap for future research. Further￾more, although multimodal MI datasets from normal subjects
+have enabled progress in EEG-fNIRS integration, critical gaps
+persist in addressing ICH pathophysiology.
+To address the outlined challenges, we collected MI data from
+both normal subjects and patients with ICH and introduced a
+transfer learning algorithm for cross-subject decoding in hybrid
+BCIs. The detailed experimental workflow is shown schemati￾cally in Figure 1. The key contributions of this study include: 1)
+A multimodal MI dataset comprising normal subjects and pa￾tients with ICH; 2) A Wasserstein metric-based source domain
+selection method for cross-subject adaptation; 3) A comprehen￾sive transfer learning framework for hybrid EEG-fNIRS BCIs.
+2. Result
+2.1. Private Data
+2.1.1. Time-Frequency Domain Analysis Between Normal Subjects
+and Patients with ICH
+During MI tasks, characteristic EEG rhythm modulation was ob￾served: in the preparation and execution phases of unilateral limb
+movement, the contralateral sensorimotor cortex exhibited 𝛼 (8–
+12 Hz) and 𝛽 (12–27 Hz) bands, known as event-related desyn￾chronization (ERD).[27] A joint time-frequency domain analy￾sis was conducted on EEG data from both normal and patient
+groups. For a representative normal subject (Subject 1), EEG sig￾Adv. Sci. 2025, 12, e05426 e05426 (2 of 16) © 2025 The Author(s). Advanced Science published by Wiley-VCH GmbH
+ 21983844, 2025, 43, Downloaded from https://advanced.onlinelibrary.wiley.com/doi/10.1002/advs.202505426, Wiley Online Library on [03/12/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+www.advancedsciencenews.com www.advancedscience.com
+Figure 1. Overview of the study design.
+nals from the right sensorimotor area during left-hand MI trials
+were selected, and short-time Fourier transform (STFT) results
+across 30 trials were averaged. As shown in Figure 2A, the lower
+four time-series plots show energy changes across different fre￾quency bands, with green blocks indicating the instruction cue
+phase and orange-red blocks indicating the task execution phase.
+A significant ERD in the 𝛼 band was observed during the task
+preparation period. In contrast, the patient data (Subject 21, Pa￾tient 4) revealed no significant differences in rhythm modula￾tion characteristics between the instruction and task execution
+phases (Figure 2B). Clinical assessments indicated left-limb mo￾tor impairment, correlating with reduced 𝛼/𝛽 desynchronization
+in contralateral sensorimotor cortex activity (Table 1).
+2.1.2. Performance of Multimodal Fusion Model in Normal Subjects
+and Patients with ICH
+To enhance MI classification accuracy and feature distinctive￾ness in patients with ICH, models were first trained using data
+from normal subjects with robust neural profiles, with the best
+performers serving as source domains for transfer learning.
+The private dataset was divided into two subsets: normal sub￾jects (Dataset_N) and patients (Dataset_P). Optimal source do￾main selection was conducted independently for each modality
+(EEG and fNIRS) using a Wasserstein metric-based framework
+that integrated distribution divergence and classification accu￾racy (Figure 3A–H).
+The highest-trusted subjects were selected as source do￾mains: Subject 16 (EEG) and Subject 10 (fNIRS) from Dataset_N
+for normal-to-normal transfer, and Subject 1 (EEG) and Sub￾ject 14 (fNIRS) from Dataset_N for normal-to-patient trans￾fer. Individual subject accuracies were visualized using radar
+plots (Figure 3I), demonstrating inter-subject performance vari￾ations across experimental conditions. Five-fold cross-validation
+demonstrated that transfer learning improved mean classifi-
+cation accuracy in both Dataset_N and Dataset_P (Figure 3J).
+Specifically, in Dataset_P, transfer learning yielded a 9.04%
+increase in mean accuracy compared to baseline methods￾EEGBase Net (66.24%), fNIRSBase Net (67.09%), and the hybrid
+approach using linear fusion (65.83%). In addition, our transfer
+learning markedly reduced the performance gap between normal
+subjects and patients across all modalities: from 1.97% (EEG￾Base Net), 3.36% (fNIRSBase Net), and 4.66% (linear fusion) to
+Figure 2. Time-frequency domain analysis of EEG signals for the normal subject A) and the patient with intracerebral hemorrhage B).
+Adv. Sci. 2025, 12, e05426 e05426 (3 of 16) © 2025 The Author(s). Advanced Science published by Wiley-VCH GmbH
+ 21983844, 2025, 43, Downloaded from https://advanced.onlinelibrary.wiley.com/doi/10.1002/advs.202505426, Wiley Online Library on [03/12/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+www.advancedsciencenews.com www.advancedscience.com
+Table 1. Basic information of enrolled patients with intracerebral hemorrhage. FMA-UE, the Fugl Meyer Assessment for Upper Extremities; MBI, the
+modified Barthel Index; mRS, the modified Rankin scale.
+Patient ID Gender Age Lesion Location FMA-UE (Unaffected
+/impaired side)
+MBI mRS
+1 Male 68 Right basal ganglia 60/60 85 1
+2 Male 48 Right basal ganglia 60/12 55 3
+3 Male 35 Left frontal and basal
+ganglia
+30/2 7 4
+4 Female 36 Right basal ganglia 30/3 64 4
+5 Male 51 Left basal ganglia 34/17 77 1
+6 Male 63 Right hypothalamus 24/0 32 4
+7 Female 49 brain stem infarction 34/25 95 1
+8 Male 68 Left basal ganglia 31/56 95 1
+9 Male 36 Right basal ganglia 28/66 97 1
+10 Male 46 Right basal ganglia 66/48 98 1
+11 Male 60 Left basal ganglia 56/12 43 4
+12 Male 47 Left basal ganglia 66/12 64 3
+13 Male 39 Left basal ganglia 66/10 81 1
+Table 2. Evaluation metrics of Dataset_N.
+Method Accuracy Precious Recall F1-Score
+Same Source-MMD 68.73 ± 12.84 80.78 ± 29.26 69.64 ± 16.01 73.80 ± 10.62
+Separate Source-MMD 71.27 ± 14.03 82.61 ± 24.49 72.42 ± 16.68 75.05 ± 11.86
+Same Source-CORAL 74.61 ± 10.99 80.99 ± 21.98 74.16 ± 13.05 76.63 ± 9.17
+Separate Source-CORAL 74.90 ± 11.18 78.47 ± 23.97 77.75 ± 16.26 76.36 ± 9.76
+Same Source Our-Method 73.73 ± 10.73 80.57 ± 24.16 74.40 ± 14.75 75.65 ± 11.15
+Separate Source-Our Method 75.78 ± 11.48 78.78 ± 24.71 78.22 ± 15.32 76.73 ± 11.75
+a unified 0.91% post-transfer. This convergence indicates that
+the proposed method effectively captures cross-subject neurody￾namic invariants during MI, thereby enhancing model robust￾ness across heterogeneous populations.
+2.1.3. Ablation Experiment
+To evaluate the effectiveness of the proposed methodologi￾cal framework—which incorporates both a source domain se￾lection strategy and a transfer learning approach—we con￾ducted comparative experiments using various source domain
+selection methods (specifically, identifying the optimal single￾subject source domain by aggregating two-modal trust scores,
+Figure 4A,B) and established transfer learning techniques, in￾cluding maximum mean difference (MMD) and CORAL.[28,29]
+Based on a comprehensive analysis of the confusion matrices, as
+well as the computed accuracy, precision, recall, and F1-score, we
+observed that selecting distinct source domains for each modal￾ity, as opposed to using a shared source domain, yields improved
+performance across different transfer methods (Figure 4C,D).
+Notably, in Dataset_P, an improvement of more than 5% was
+achieved. Furthermore, the proposed transfer learning frame￾work demonstrates superior performance compared to other ex￾isting transfer learning approaches (Figure 3J and Tables 2–3). A
+Friedman test was conducted to assess the statistical significance
+of the performance differences across methods, yielding p < 0.01,
+indicating statistically significant differences in classification per￾formance among the compared approaches.
+2.2. Public Data
+2.2.1. Performance of Multimodal Fusion Model in MI and Mental
+Arithmetic (MA) Dataset
+To further evaluate the generalization and robustness of the pro￾posed algorithm, publicly available MI dataset and MA dataset
+were used for external validation. Figure 5A–C illustrate the re￾sults of optimal source subject selection, with Subject 17 (EEG)
+and Subject 26 (fNIRS) identified as the optimal source do￾mains of the MI dataset, and Figure 6A–C shows that subject
+25 (EEG) and Subject 17 (fNIRS) were identified as the optimal
+source domains of MA dataset. Comparative analysis of classi-
+fication performance using single-modality models versus the
+transfer learning framework is shown via radar plots (Figures 5D
+and 6D), demonstrating that the majority of subjects experienced
+improved decoding accuracy with the proposed method.
+As shown in Figure 5E, for the MI dataset, the proposed trans￾fer learning framework achieved a mean accuracy of 82.30%,
+thereby outperforming EEGBase Net (75.86%), fNIRSBase Net
+(74.71%), and linear fusion (75.29%). Additionally, comparisons
+with existing hybrid EEG-fNIRS methods on the same open￾source dataset revealed the superior performance of the proposed
+Adv. Sci. 2025, 12, e05426 e05426 (4 of 16) © 2025 The Author(s). Advanced Science published by Wiley-VCH GmbH
+ 21983844, 2025, 43, Downloaded from https://advanced.onlinelibrary.wiley.com/doi/10.1002/advs.202505426, Wiley Online Library on [03/12/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+www.advancedsciencenews.com www.advancedscience.com
+Figure 3. A) Inter-subject Wasserstein distance heatmap for EEG modality in Dataset_N; B) Inter-subject Wasserstein distance heatmap for fNIRS
+modality in Dataset_N; C) Inter-subject Wasserstein distance heatmap for EEG modality in Dataset_P; D) Inter-subject Wasserstein distance heatmap
+for fNIRS modality in Dataset_P; E) Optimal source template for Dataset_N (EEG); F) Optimal source template for Dataset_N (fNIRS); G) Optimal
+source template for Dataset_P (EEG); H) Optimal source template for Dataset_P (fNIRS); I) Radar plot of motor imagery classification accuracy for each
+subject; J) Mean classification accuracy in Dataset_N and Dataset_P across modalities and methods.
+Table 3. Evaluation metrics of Dataset_P.
+Method Accuracy Precious Recall F1-Score
+Same Source-MMD 69.49 ± 11.25 71.79 ± 31.06 75.53 ± 17.95 71.29 ± 12.61
+Separate Source-MMD 74.10 ± 11.24 70.66 ± 25.30 82.03 ± 16.75 73.85 ± 11.55
+Same Source-CORAL 69.10 ± 10.81 69.29 ± 30.21 75.69 ± 17.56 69.25 ± 13.45
+Separate Source-CORAL 74.36 ± 11.63 70.66 ± 29.61 82.20 ± 16.87 74.83 ± 12.06
+Same Source Our-Method 69.23 ± 11.60 71.68 ± 31.71 75.01 ± 17.66 70.76 ± 13.45
+Separate Source-Our Method 74.87 ± 11.65 75.42 ± 25.44 80.34 ± 16.61 76.04 ± 11.00
+Adv. Sci. 2025, 12, e05426 e05426 (5 of 16) © 2025 The Author(s). Advanced Science published by Wiley-VCH GmbH
+ 21983844, 2025, 43, Downloaded from https://advanced.onlinelibrary.wiley.com/doi/10.1002/advs.202505426, Wiley Online Library on [03/12/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+www.advancedsciencenews.com www.advancedscience.com
+Figure 4. A) Optimal source template for Dataset_N (EEG + fNIRS); B) Optimal source template for Dataset_P (EEG + fNIRS); C) Confusion Matrix of
+Dataset_N; D) Confusion Matrix of Dataset_P.
+Adv. Sci. 2025, 12, e05426 e05426 (6 of 16) © 2025 The Author(s). Advanced Science published by Wiley-VCH GmbH
+ 21983844, 2025, 43, Downloaded from https://advanced.onlinelibrary.wiley.com/doi/10.1002/advs.202505426, Wiley Online Library on [03/12/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+www.advancedsciencenews.com www.advancedscience.com
+Figure 5. A) Inter-subject Wasserstein distance heatmap for EEG modality in Dataset_MI; B) Inter-subject Wasserstein distance heatmap for fNIRS
+modality in Dataset_MI; C) Optimal source template for the Dataset_MI (EEG and fNIRS); D) Radar plot of motor imagery classification accuracy
+for each subject; E) Performance comparison between the proposed method and related studies. Pth-PF: pth-order polynomial fusion; FWHTCsvd: the
+singular value decomposition values of the Fast Walsh-Hadamard transform coefficients; KNN: k-nearest neighbor algorithm.
+Adv. Sci. 2025, 12, e05426 e05426 (7 of 16) © 2025 The Author(s). Advanced Science published by Wiley-VCH GmbH
+ 21983844, 2025, 43, Downloaded from https://advanced.onlinelibrary.wiley.com/doi/10.1002/advs.202505426, Wiley Online Library on [03/12/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+www.advancedsciencenews.com www.advancedscience.com
+Figure 6. A) Inter-subject Wasserstein distance heatmap for EEG modality in Dataset_MA; B) Inter-subject Wasserstein distance heatmap for fNIRS
+modality in Dataset_MA; C) Optimal source template for the Dataset_MA (EEG and fNIRS); D) Radar plot of motor imagery classification accuracy for
+each subject; E) Performance comparison between the proposed method and related studies.
+Adv. Sci. 2025, 12, e05426 e05426 (8 of 16) © 2025 The Author(s). Advanced Science published by Wiley-VCH GmbH
+ 21983844, 2025, 43, Downloaded from https://advanced.onlinelibrary.wiley.com/doi/10.1002/advs.202505426, Wiley Online Library on [03/12/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+www.advancedsciencenews.com www.advancedscience.com
+Table 4. Evaluation metrics of Dataset_MI.
+Method Accuracy Precious Recall F1-Score
+Same Source-MMD 77.73 ± 13.21 77.69 ± 27.61 81.84 ± 16.99 77.71 ± 15.54
+Separate Source-MMD 78.45 ± 12.63 78.54 ± 27.94 81.26 ± 15.73 79.10 ± 14.31
+Same Source-CORAL 76.61 ± 13.82 75.81 ± 31.48 81.10 ± 17.03 77.34 ± 16.30
+Separate Source-CORAL 77.76 ± 12.84 74.86 ± 31.19 81.63 ± 15.64 78.34 ± 15.20
+Same Source Our-Method 79.83 ± 12.13 78.64 ± 26.55 82.79 ± 14.82 78.99 ± 15.28
+Separate Source-Our Method 82.30 ± 11.53 80.90 ± 24.90 84.74 ± 14.32 82.83 ± 12.54
+Table 5. Evaluation metrics of Dataset_MA.
+Method Accuracy Precious Recall F1-Score
+Same Source-MMD 84.94 ± 10.78 86.03 ± 20.96 85.62 ± 12.91 84.40 ± 13.15
+Separate Source-MMD 85.52 ± 11.07 84.47 ± 22.20 87.19 ± 12.39 84.81 ± 13.33
+Same Source-CORAL 84.25 ± 11.58 83.22 ± 23.70 86.57 ± 13.22 83.29 ± 14.46
+Separate Source-CORAL 85.06 ± 11.45 85.09 ± 22.17 86.36 ± 12.90 84.73 ± 13.39
+Same Source Our-Method 85.00 ± 11.89 83.41 ± 22.23 87.62 ± 13.80 84.33 ± 13.51
+Separate Source-Our Method 87.24 ± 10.59 86.24 ± 20.12 89.89 ± 12.86 86.71 ± 11.77
+method: Y-shaped network (76.21%),[30] pth-PF (77.53%),[19]
+the singular value decomposition values of the Fast Walsh–
+Hadamard transform coefficients with k-nearest neighbor algo￾rithm (FWHTCsvd-KNN) (78.21%),[31] FGANet (78.59%),[16] and
+MDNN(82.11%).[32]
+2.2.2. Ablation Experiment
+We also adopted the same participant selection method and ap￾plied two transfer learning approaches (MMD and CORAL) in
+conjunction with the proposed framework for comparative anal￾ysis. For the MI dataset, subject 23 was selected as the source do￾main(Figure 7A), while for the MA dataset, subject 9 served as the
+source domain (Figure 7B). Confusion matrices were computed
+for each subject, and the results were further validated using five￾fold cross-validation. As shown in Figure 7C,D, both modalities
+demonstrate improved transfer learning performance when an
+appropriate source domain is selected. Furthermore, the transfer
+learning method proposed in this paper exhibits superior perfor￾mance (Figures 5E, 6E, and Tables 4, 5). The statistical analysis
+confirmed these findings with p < 0.01, demonstrating the ro￾bustness of the proposed approach.
+3. Discussion
+The evolution of BCI systems has advanced through the develop￾ment of both novel hardware platforms and algorithms. While
+unimodal BCIs are often limited by low signal-to-noise ratios and
+susceptibility to artifacts, hybrid systems address these limita￾tions by integrating complementary neural signals. For instance,
+hybrid EEG-fNIRS BCIs combine the millisecond-level temporal
+resolution of EEG with the spatial mapping of hemodynamic ac￾tivity offered by fNIRS. In addition to gains in performance, this
+multimodal integration enhances interpretability. For example,
+the spatial information provided by fNIRS signals helps locate
+specific brain regions, thereby explaining the changes observed
+in EEG signals and enabling researchers to better understand
+the relationships between different neural activities and brain
+regions.
+MI has demonstrated clinical efficacy in poststroke upper-limb
+rehabilitation, including in ICH, as supported by randomized
+controlled trials and guideline recommendations.[33–35] However,
+the clinical implementation of BCI still faces significant barriers,
+including ethical considerations and technical obstacles, lead￾ing to a relative lack of publicly available multimodal datasets,
+particularly those involving neurologically impaired individuals.
+This limitation is exemplified by currently available datasets,
+such as Shin’s multimodal MI dataset, which includes only nor￾mal subjects.[36] In fact, BCI data from ICH patients may dif￾fer from that of normal subjects due to factors such as brain
+injury, potential changes in cognitive and psychological func￾tions, and older age. Although some stroke datasets have recently
+emerged, Liu et al. released the first open dataset for left- and
+right-hand MI tasks in acute stroke patients, which includes uni￾modal EEG data from 50 patients with cerebral ischemia rather
+than ICH.[37] Additionally, Isaev et al. published the first pub￾lic dataset containing fNIRS recordings from stroke patients, in￾cluding 15 individuals with unilateral cortical lesions who com￾pleted MI tasks across three separate BCI sessions using differ￾ent mental tasks.[38] However, both datasets are unimodal. Given
+these limitations, we believe that this study introduces the first
+multimodal MI dataset that includes ICH patients, providing a
+novel resource for investigating neuroplasticity mechanisms in￾volved in MI-BCI-mediated rehabilitation.
+In the field of BCIs, inter-subject variability stands out as one
+of the most pressing challenges. Neural signals differ signifi-
+cantly between individuals, necessitating repeated calibration for
+each subject—a process that hinders the practical application
+of BCIs. This variability arises from factors such as age, cogni￾Adv. Sci. 2025, 12, e05426 e05426 (9 of 16) © 2025 The Author(s). Advanced Science published by Wiley-VCH GmbH
+ 21983844, 2025, 43, Downloaded from https://advanced.onlinelibrary.wiley.com/doi/10.1002/advs.202505426, Wiley Online Library on [03/12/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+www.advancedsciencenews.com www.advancedscience.com
+Figure 7. A) Optimal source template for Dataset_MI (EEG + fNIRS); B) Optimal source template for Dataset_MA (EEG + fNIRS); C) Confusion Matrix
+of Dataset_MI; D) Confusion Matrix of Dataset_MA.
+Adv. Sci. 2025, 12, e05426 e05426 (10 of 16) © 2025 The Author(s). Advanced Science published by Wiley-VCH GmbH
+ 21983844, 2025, 43, Downloaded from https://advanced.onlinelibrary.wiley.com/doi/10.1002/advs.202505426, Wiley Online Library on [03/12/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+www.advancedsciencenews.com www.advancedscience.com
+tive ability, emotional state, and the quality of the BCI device
+used. Even within the same participant, signal inconsistencies
+can occur across sessions due to the nonstationary nature of neu￾ral signals, requiring recalibration of the BCI system.[39] Stud￾ies have shown that variability in BCI performance is more pro￾nounced in patient populations than in healthy individuals.[40,41]
+In ICH, the problem may be more pronounced due to differ￾ences in the extent of brain injury among patients. Addition￾ally, research by Mrone et al. identified a strong correlation be￾tween motivation and BCI performance,[42] and subsequent stud￾ies have shown that this relationship is closely related to mo￾tor recovery.[43] Therefore, in neural rehabilitation for ICH, the
+lengthy calibration process may undermine patient confidence
+and motivation, potentially impeding the recovery process. Trans￾fer learning has attracted significant attention as a strategy to ad￾dress inter-subject signal variability by updating models to adapt
+to new users.[44–46] However, this approach has some limitations.
+It requires a substantial amount of data from the target object
+and requires model updates for each new target object. More￾over, there remains a relative lack of research evidence on high￾performance inter-subject transfer learning models for hybrid
+EEG-fNIRS BCIs currently.
+Decoding accuracy is another key challenge in the field of hy￾brid EEG-fNIRS BCIs. The extraction of features from BCI sig￾nals, particularly noninvasive signals, is challenging and highly
+susceptible to noise. In this context, machine learning and deep
+learning techniques that do not rely on expert-designed or man￾ual features are becoming increasingly important for feature ex￾traction and BCI decoding. These methods can effectively han￾dle the high dimensionality and complexity of neural signals, al￾lowing for the automatic extraction of relevant deep features, the
+mitigation of noise effects, and improvements in overall classi-
+fication accuracy. Li et al. proposed a Y-shaped neural network
+to evaluate the classification performance of EEG-fNIRS fusion
+at different stages. Their results show that early fusion outper￾formed mid- and late fusion, achieving an accuracy rate of 76.21%
+using leave-one-out cross-validation.[30] Sun et al. proposed three
+fusion approaches (linear fusion, tensor fusion, and pth-PF) and
+found that the hybrid BCI system outperformed unimodal sys￾tems, with pth-PF delivering the highest MI classification accu￾racy of 77.53%.[19] Ergun et al. extracted and classified features
+using FWHTCsvd-KNN, reporting a 6.75% improvement in per￾formance over EEG-only models, with an accuracy of 78.21% on
+MI tasks.[31] Kwak et al. developed FGANet, an early fusion struc￾ture based on deep learning. In this model, 1D multi-channel
+EEG and fNIRS signals were transformed into 3D tensors to
+achieve spatial alignment. A joint representation was then ex￾tracted using an fNIRS-guided attention layer, which generated
+attention maps to provide more reliable EEG decoding. These at￾tention maps were optimized via spatial correlation regulariza￾tion, and the EEG prediction score was incorporated into the fi-
+nal output to compensate for the inherent latency of fNIRS sig￾nals. For MI tasks, FGANet achieved an accuracy of 78.59%.[16]
+All of the discussed methods were tested on Shin’s dataset.[36]
+However, there is currently a lack of research on MI decoding
+using hybrid EEG-fNIRS BCI data from individuals with ICH.
+Meanwhile, most traditional machine learning and deep learn￾ing methods require large volumes of labeled data to train high￾performance models. However, in clinical applications, collect￾ing such labeled datasets is time-consuming, expensive, and of￾ten impractical to achieve. To address this limitation, few-shot
+learning techniques have been adopted to improve BCI system
+adaptability using minimal subject-specific data.[47]
+To address the aforementioned issues, this study proposes
+a transfer learning framework for MI decoding using hybrid
+EEG-fNIRS BCIs. This framework effectively enhances cross￾subject information utilization and decoding accuracy, facilitat￾ing its practical application in small-sample datasets. Experimen￾tal results show that the proposed method delivers average MI
+classification accuracies of 74.72% in ICH patients, 76.96% in
+normal subjects, and 82.30% in public MI datasets comprising
+normal subjects, outperforming the existing methods previously
+discussed. Results on public MA datasets further demonstrate
+the generalizability of this transfer learning framework. Notably,
+ablation experiments across all datasets verified that selecting
+distinct source domains for each modality outperforms using
+a shared source domain. Importantly, other models employing
+similar source domain selection strategies would likewise bene-
+fit from this methodology.
+Although this study has achieved promising results, several
+important areas warrant investigation. From a research perspec￾tive, the relatively small number of ICH patients in this study
+limits our ability to fully assess the effectiveness and general￾izability of the proposed algorithm in this population. At the
+technical level, challenges remain in addressing more complex
+cross-domain tasks—particularly when only a few target-domain
+samples are available—as well as in implementing real-time sig￾nal processing and control in hybrid brain-computer interfaces.
+From a developmental perspective, the development of hybrid
+BCIs must consider the relevant ethical and social implications
+of these methods. Particularly in medical applications, protect￾ing user privacy, ensuring data security, and mitigating potential
+risks of misuse are all critical issues that demand careful consid￾eration. Furthermore, building upon this study’s findings, clin￾ical interventions integrating MI with neurofeedback and other
+rehabilitation approaches should be advanced promptly to vali￾date and maximize the clinical significance of these outcomes.
+4. Conclusion
+This study presents a novel hybrid EEG-fNIRS BCI algorithm
+that integrates multimodal fusion and transfer learning to sub￾stantially enhance cross-domain adaptability and classification
+accuracy. By employing a Wasserstein metric-driven source do￾main selection method, the algorithm effectively minimizes
+distributional divergence between source and target domains,
+thereby improving target domain performance. Additionally, the
+multimodal learning strategy for combining EEG and fNIRS sig￾nals enhances the model’s adaptability to diverse brain-activity
+patterns and improves classification robustness. Together, these
+advancements provide new opportunities for facilitating upper￾limb motor function and recovery in patients with ICH.
+5. Experimental Section
+Dataset 1-Private Data: A total of 30 subjects participated in this
+study, comprising 17 normal controls (right-handed, 12 males and 5 fe￾Adv. Sci. 2025, 12, e05426 e05426 (11 of 16) © 2025 The Author(s). Advanced Science published by Wiley-VCH GmbH
+ 21983844, 2025, 43, Downloaded from https://advanced.onlinelibrary.wiley.com/doi/10.1002/advs.202505426, Wiley Online Library on [03/12/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+www.advancedsciencenews.com www.advancedscience.com
+Figure 8. A) Channel configuration and experimental paradigm for the private dataset; B) Channel configuration and experimental paradigm for the
+public motor imagery dataset; C) Schematic diagram of depthwise separable convolution; D) Architecture of the multimodal fusion model.
+males, aged 23.6 ± 1.8 years), and 13 patients with ICH (right-handed, 11
+males and 2 females, aged 49.7 ± 11.38 years). The time since ICH on￾set ranged from 2 days to 2 months (Table 1). The study protocol was ap￾proved by the Ethics Committee of Tongji Hospital, Tongji Medical College,
+Huazhong University of Science and Technology (approval number: TJ￾IRB202412123) and was registered in the National Medical Research Reg￾istration and Filing Information System of China (No. MR-42-25-008403).
+As illustrated in Figure 8A, subjects wore a customized integrated
+cap that synchronously recorded 32-channel EEG and 90-channel fNIRS
+signals. Temporal synchronization across modalities was achieved us￾ing E-Prime 3.0 event markers (Psychology Software Tools Inc., USA),
+which simultaneously triggered both recording systems during experi￾mental paradigms. The EEG signals were acquired via a g.HIamp am￾plifier (g.tec medical engineering, Graz, Austria) at a sampling frequency
+of 256 Hz. Concurrently, a continuous-wave multichannel fNIRS device
+(NirScan, Danyang Huichuang Medical Equipment Co. Ltd., Danyang,
+China) monitored real-time oxygenation changes during the MI task. The
+fNIRS system emitted near-infrared lasers at 760 and 850 nm with an
+11 Hz sampling rate. The distance between each source and detector was
+3 cm. On the day of data collection, subjects were instructed to abstain
+from consuming any caffeinated or alcoholic beverages and to avoid stren￾uous activity to minimize external influences over brain activity. None of
+the subjects had prior experience with the experimental tasks or the equip￾ment used in the study. During recording, participants were seated≈25 cm
+from a monitor with their heads stabilized to limit motion artifacts. Each
+trial commenced with an auditory cue that was synchronized to a blue￾background screen displaying a central yellow fixation cross. A directional
+arrow (left/right) then appeared for 2s, prompting the respective hand MI
+task for 10s, followed by a 15-s rest indicated by a short beep and a return
+to the fixation cross. Each subject performed 30 trials of MI for each hand,
+for a total of 60 trials, arranged into two sessions (15 trials per hand per
+session), separated by a 120-s rest interval. The directions of the arrows
+were counterbalanced across participants in an effort to reduce bias in task
+presentation.
+Dataset 2-Public MI Data: This study additionally used a publicly ac￾cessible multimodal MI dataset published by Shin et al.[36] A total of 29
+subjects were involved (28 right-handed, 1 left-handed, 14 males, and 15
+females, aged 28.5 ± 3.7 years). EEG data were collected via a 30-channel
+BrainAmp EEG amplifier (Brain Products GmbH, Gilching, Germany) at a
+sampling rate of 1000 Hz, while 36-channel fNIRS signals were collected
+using a NIRScout system (NIRx GmbH, Berlin, Germany) at a 12.5 Hz
+sampling rate. As shown in Figure 8B, each trial consisted of three seg￾ments: a 2-s instruction period, a 10-s MI task, and a 15-to-17-s rest pe￾riod. On session included a 60-s pre-rest, 20 repetitions of the above trial
+(10 left-hand MI and 10 right-hand hand-MI in random order), and a 60-s
+pos-trest. Each subject completed three sessions, yielding a total of 60 MI
+trials.
+Dataset 3-Public MA Data: A MA dataset also published by Shin et al.
+is used.[36] For this task, the number of subjects and the overall struc￾ture of the paradigm execution remain consistent with those of the MI
+dataset, although the nature of the task differs. Specifically, during the 2-s
+instruction phase of the paradigm preparation, a simple arithmetic task
+involving three-digit minus one-digit subtraction is presented to the sub￾jects. Throughout the task, a black fixation cross is displayed on the screen
+as a visual cue, instructing participants to mentally repeat and solve the
+subtraction problem. In the baseline condition, no specific cognitive load
+is imposed; only the presentation of the black cross indicates that sub￾jects should rest and remain attentive. All other experimental settings are
+identical to those used during the acquisition of the MI dataset.
+Preprocessing Process: Prior to data classification, rigorous preprocess￾ing protocols were implemented for both EEG and fNIRS data. For EEG
+signals, the original datasets with a sampling frequency of 1000 Hz under￾went down-sampling to 200 Hz as the initial processing step. Subsequent
+band-pass filtering (0.5–50 Hz) was applied to both the self-collected and
+publicly available datasets post-down sampling to mitigate low-frequency
+physiological artifacts (e.g., slow cortical potentials) and high-frequency
+noise sources (e.g., electromyographic interference and motion artifacts),
+while preserving neurophysiologically relevant frequency bands (𝛿, 𝜃, 𝛼, 𝛽,
+𝛾). To address potential signal drifts arising from systemic or environmen￾tal factors during EEG acquisition, baseline correction was performed by
+subtracting the mean signal value from a 3-s pre-stimulus interval preced￾ing experimental tasks, thereby stabilizing signal amplitude references.
+For fNIRS signals, preprocessing began with the Beer–Lambert law￾based conversion of raw optical density measurements into hemodynamic
+Adv. Sci. 2025, 12, e05426 e05426 (12 of 16) © 2025 The Author(s). Advanced Science published by Wiley-VCH GmbH
+ 21983844, 2025, 43, Downloaded from https://advanced.onlinelibrary.wiley.com/doi/10.1002/advs.202505426, Wiley Online Library on [03/12/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+www.advancedsciencenews.com www.advancedscience.com
+Table 6. EEGBase Net and fNIRSBase Net structures.
+Network Layer Input Operation Filter size Padding Activation Output
+EEGBase Net Conv1 30*2000 Conv1D F1 * 63 31 Sigmoid F1 * 2000
+BathNorm
+Conv2 F1*2000 Conv1D F2 * 30 / Sigmoid F2 * 1971
+BathNorm
+Pooling1 F2*1971 Avgpooling 4 / / F2 * 492
+Conv3 F2*492 SeprateConv1D F2 * 15 7 Sigmoid F2 * 492
+BathNorm
+Pooling2 F2*492 Avgpooling 2 / / F2 * 246
+Flatten F2*246 / / / / (F2 * 246)
+Classifier (F2*246) Linear (F2 * 246) * 2 / / 2
+fNIRSBase Net Conv1 36*100 Conv1D F1 * 36 18 Sigmoid F1 * 100
+BathNorm
+Conv2 F1*100 Conv1D F2 * 101 50 Sigmoid F2 * 100
+BathNorm
+Pooling1 F2*100 Avgpooling 4 / / F2 * 25
+Conv3 F2*25 SeprateConv1D F2 * 15 7 Sigmoid F2 * 17
+BathNorm
+Pooling2 F2*25 Avgpooling 2 / / F2*17
+Flatten F2*17 / / / / (F2*17)
+Classifier (F2*17) Linear (F2 * 17) * 2 / / 2
+parameters (oxy/hemoglobin concentrations). Following this transforma￾tion, the data underwent analogous filtering and baseline correction proce￾dures. However, fNIRS-specific band-pass filtering (0.01–0.1 Hz) was em￾ployed to isolate cerebral hemodynamic responses by suppressing high￾frequency motion artifacts and low-frequency baseline drifts. The same
+baseline correction methodology was applied, using the mean signal value
+from a 3-s pre-task interval as the reference for drift removal.
+Time-Frequency Domain Characterization of EEG Signals: EEG signals
+are characterized as multi-channel univariate time series, typically ana￾lyzed in either the temporal or spectral domain. Temporal features (e.g.,
+mean amplitude, peak magnitude, signal steepness) exhibit limited reli￾ability due to susceptibility to acquisition noise, making spectral analysis
+the predominant methodology. In this study, EEG data were bandpass fil￾tered from 0.5 to 40 Hz to isolate physiologically relevant oscillations, then
+transformed into time-frequency representations using the STFT:
+STFT (n, k) =
+N−∑1
+m
+x (n + m)𝜔(m) e−j2𝜋nm∕N (1)
+where 𝜔(·) denotes the sliding window function and m indexes temporal
+segments.
+STFT-based spectral power quantification enabled the profiling of en￾ergy distributions across canonical frequency bands (𝛿, 𝜃, 𝛼, 𝛽, 𝛾). Sliding￾window STFT visualizations revealed dynamic changes in spectral content
+over time, allowing for preliminary tracking of neurodynamic patterns dur￾ing the motor imagery task. These electrophysiological profiles were sub￾sequently validated against experimental event markers using neurobio￾logical interpretative frameworks.
+Single-Model Classification of EEG and fNIRS: This study introduced
+two basic classification networks (EEGBase Net and fNIRSBase Net), each
+designed to extract modality-specific features and classify MI tasks. Each
+network comprises a feature extractor and a classifier, functioning inde￾pendently on the respective EEG and fNIRS signals. The feature extraction
+modules contain three strategically designed convolutional layers: the first
+two utilize 1D convolutions with distinct kernel sizes to capture nonlinear
+temporal features, while the third applies depthwise separable convolu￾tion, integrating depthwise and pointwise operations for efficient inter￾channel processing (Figure 8C). This design delivers three main benefits:
+increased computational efficiency through parameter reduction,[48,49] en￾hancement of intra-channel cohesion for multi-channel signal processing,
+and increased model compactness. Given the high inter-channel coupling
+in neurophysiological data, this architecture processes input signals as
+multi-channel 1D time series, streamlining the feature extraction process
+and facilitating a seamless integration with analytical models.
+Convolutional parameters were consistent across both networks: con￾volutional groups were defined as F1 = 16 and F2 = F1 * D (D = 4), with
+kernel sizes scaled to match input sequence lengths. Batch normalization
+followed each convolutional layer to improve convergence, mitigate van￾ishing gradients, and enhance generalizability. Feature maps were subse￾quently reduced via adaptive average pooling, flattened, and then classi-
+fied using a linear layer. Detailed architectural specifications are presented
+in Table 6.
+Wasserstein Metric-Driven Source Domain Selection Method: In multi￾source domain transfer learning, the proper source domain significantly
+affects the accuracy of the target domain classifier. The most direct ap￾proach selects the subject with the highest classification accuracy as the
+source domain. The higher the accuracy of the source domain, the more ef-
+ficient and stable the features within its data, and the more dependable the
+features that can be acquired by the target domain. Moreover, aside from
+accuracy, a greater similarity between the source domain and the target
+domain leads to more efficient transfer. Consequently, a source-domain
+selection method was developed that integrates both the Wasserstein dis￾tances between subjects and their respective validation set accuracies.
+The Wasserstein distance is a commonly used metric in deep learn￾ing and computer vision for measuring the similarity between histogram
+distributions.[50] It calculates the minimum cost required to transform the
+histogram of one distribution into that of another. More intuitively, it can
+be thought of as the minimal cost plan to reshape one pile of earth into
+another pile (thus, it is also known as the Earth Mover’s Distance). The
+Wasserstein distance can be expressed as:
+W (p, q) = inf𝛾∼
+∏(p,q) Ex,y∼𝛾
+[
+|
+|
+|
+|x − y|
+|
+|
+|
+] (2)
+Adv. Sci. 2025, 12, e05426 e05426 (13 of 16) © 2025 The Author(s). Advanced Science published by Wiley-VCH GmbH
+ 21983844, 2025, 43, Downloaded from https://advanced.onlinelibrary.wiley.com/doi/10.1002/advs.202505426, Wiley Online Library on [03/12/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+www.advancedsciencenews.com www.advancedscience.com
+where, p and q represent two distributions, 𝛾 represents the set of all pos￾sible joint distributions of p and q. For each possible 𝛾, samples x and y
+are drawn, and the sample distance ||x − y|| is calculated to determine the
+expected distance under that joint distribution. The minimum value of this
+expectation across all y is the Wasserstein distance.
+To identify the optimal source domain, the pairwise Wasserstein dis￾tances were computed among all subjects, construct a similarity matrix,
+and calculate the average Wasserstein distance for each subject relative
+to all others. The original data preprocessed of the two models was used
+to calculate the Wasserstein distance, as described in Section 2.2, which
+can effectively reduce the influence of noise and other factors. A trusted
+score is then computed to balance classification accuracy and distribu￾tional similarity, allowing to select the subject with both the highest accu￾racy and the greatest self-similarity as the source domain. Specifically, the
+average Wasserstein distance was normalized, computed the complement
+(1–normalized value), and then multiply by the subject’s classification ac￾curacy to yield the trusted score:
+Tk = Acck ×
+(
+1 − Norm ( n∑
+i=1
+W (k, i)
+)) (3)
+where, Acck represents the classification accuracy of the k-th subject, and
+W(k, i) is the Wasserstein distance between the k-th and i-th subjects.
+During training, the EEG and fNIRS subjects with the highest trusted
+scores (potentially from different individuals) are selected as the optimal
+source domains for transfer learning.
+Dynamic Fusion Method for Multimodal Transfer Losses: Since Wasser￾stein distance was used to guide the selection of source domains, Deep
+CORAL was employed to compute domain adaptation loss based on sta￾tistical distribution differences between source and target domains. Deep
+CORAL reduces and minimizes domain shift by aligning the covariance
+matrices of extracted features from both domains, thus reducing diver￾gence in the first and second-order statistics (mean and covariance).[51]
+Lcoral = 4
+1
+d2 ‖F
+̃
+s − F
+̃
+t‖F
+2 (4)
+where
+F
+̃
+s = 1
+ns − 1
+(
+Fs
+T Fs − n
+1
+s
+(
+1T Fs
+)T (
+1T Fs
+)
+)
+(5)
+and
+F
+̃
+t = 1
+nt − 1
+(
+Ft
+T Ft − n
+1
+t
+(
+1T Ft
+)T (
+1T Ft
+)
+)
+(6)
+these matrices represent the covariance matrices of the source and target
+domain features. Fs and Ft denote the source-domain and target-domain
+features, respectively, used for CORAL computation.
+In addition, to further align the distributions within the same class
+across domains, Deep Canonical Correlation Analysis (DCCA) was
+utilized.[52] Canonical Correlation Analysis (CCA), which is closely related
+to Principal Component Analysis (PCA), performs linear transformations
+on two sets of variables to maximize their mutual correlation. Unlike
+PCA, which identifies directions of maximum variance within a single
+dataset, CCA focuses on uncovering features that represent shared struc￾ture across domains.[53]
+By performing feature extraction on both source-domain and target￾domain data to obtain high-dimensional abstract features and applying
+CCA to identify projections with maximum correlation, the alignment
+was increased between the source and target domains in a shared
+latent space. When integrated into deep neural networks, CCA can
+accommodate nonlinear relationships. After nonlinear projection via the
+deep neural network, a CCA-based loss function can be used to optimize
+feature extraction.
+Specifically, the goal of CCA is to find the linear subspaces that maxi￾mize the correlation between two inputs Fs and Ft:
+(A, B) = arg max
+A,B corr (A, B) (7)
+Let Fs = fDs,𝜃f and Ft = gDt,𝜃g represent the features after the nonlin￾ear transformation by the neural network, f and g represent nonlinear opti￾mization functions of the feature extractor in EEGBase Net and fNIRSBase
+Net, and the 𝜃f and 𝜃g represent the parameters of f and g. The centered
+data matrices are defined as Fs = Fs − 1
+m Fs1 (the calculation process is
+the same for Ft). CCA aims to find the linear mappings (𝜔T
+s Fs,𝜔T
+t Ft) that
+maximize the correlation:
+(𝜔s,𝜔t) = arg max
+𝜔s,𝜔t
+corr (
+𝜔T
+s Fs,𝜔T
+t Ft
+)
+= arg max
+𝜔s,𝜔t
+𝜔T
+s Hs,t𝜔t √
+𝜔T
+s Hs,s𝜔s
+√
+𝜔T
+t Ht,t𝜔t
+(8)
+where Hs,s = covFsFs and Ht,t = covFtFt are the covariance matrices, and
+Hs,t = covFsFt is the cross-covariance matrix. The total correlation of the
+top k components of Fs and Ft is the sum of the top k singular values of
+the matrix T:
+H− 1
+s,s2 Hs,tH− 1
+t,t
+2 (9)
+Then the correlation can be computed as:
+corr (Fs, Ft) = tr(
+T′
+T
+) 1
+2 (10)
+The loss is defined as the negative of this correlation:
+Ldcca = −corr (Fs, Ft) = −tr(
+T′
+T
+) 1
+2 (11)
+The total transfer loss function is expressed as:
+Ltrans = Ldcca + Lcoral (12)
+The transfer learning process is performed independently on EEG and
+fNIRS single-modality data. After feature extraction, a late-stage fusion
+step combines these features. The weighting coefficients for each modal￾ity are determined based on validation accuracy, thereby optimizing per￾formance in the multimodal classification framework.
+The loss of the final classification result is calculated using the cross￾entropy function:
+Lclf = − 1
+Nyi log (
+ypred (Xi
+)
+)
+(13)
+The final loss function is:
+L = Lclf + aLtrans_1 + bFtrans_2 (14)
+where, Ltrans_1 and Ltrans_2 denote the transfer losses for EEG and fNIRS,
+respectively.
+Multimodal Fusion Model-Optimally Selected Source Domain: To ob￾tain the trusted score for each subject, the single-modal data must first
+be trained separately, and all subjects are pre-trained using the EEGBase
+Net and fNIRSBase Net.
+First, data preprocessing was conducted by segmenting each recording
+session into valid trials. The resulting single-modality data were structured
+as Ls * Lch, indicating the use of raw time-series data. Here, Ls represents
+the sample length (based on sampling frequency and trial duration), and
+Lch which represents the number of EEG or fNIRS channels. Wasserstein
+distances between all subject pairs were then calculated for each modality,
+Adv. Sci. 2025, 12, e05426 e05426 (14 of 16) © 2025 The Author(s). Advanced Science published by Wiley-VCH GmbH
+ 21983844, 2025, 43, Downloaded from https://advanced.onlinelibrary.wiley.com/doi/10.1002/advs.202505426, Wiley Online Library on [03/12/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+www.advancedsciencenews.com www.advancedscience.com
+Table 7. Detailed training steps for the proposed hybrid EEG-fNIRS BCI framework.
+Steps Description
+1 Train the EEG data of all subjects using the EEGBase Net, save the trained models, and record the results.
+2 Train the fNIRS data of all subjects using fNIRSBase Net, save the trained models, and record the results.
+3 Calculate the Wasserstein distance heatmap for the EEG data of all subjects, compute each subject’s trusted score, and
+select the optimal subject in the EEG modality.
+4 Calculate the Wasserstein distance heatmap of the fNIRS data of all subjects, compute each subject’s trusted score, and
+select the optimal subject in the fNIRS modality.
+5 Select the feature extractors of the optimal subjects in the EEG and fNIRS modalities to construct a fusion classification
+model.
+6 Use the optimal EEG and fNIRS subjects as source-domain data, and the remaining subjects as target-domain data. Apply
+DCCA loss and Deep CORAL for transfer loss, and cross-entropy loss for classification.
+7 Train the model, then evaluate it to obtain the final classification results.
+generating modality-specific similarity heatmaps. After pretraining each
+subject’s data and recording the classification accuracies, a trusted score
+was calculated for each subject using the similarity and accuracy metrics.
+Subjects with the highest trusted scores in each modality were selected as
+the optimal source domains.
+Multimodal Fusion Model-Construction and Training of the Fusion Model:
+Because EEGBase Net and fNIRSBase Net share identical feature extrac￾tion module structures, the parameters of the optimal source subject
+models can be directly transferred and integrated. To mitigate any poten￾tial overfitting during the training process, the architecture of the fusion
+model was simplified. Features extracted from both modalities were con￾catenated through a direct connection, then passed through a flattening
+layer followed by a linear layer to map the fused features to the label space
+to classify the MI tasks. During training, features from both the source do￾main and the target domain were simultaneously calculated through the
+network. Based on the calculated DCCA loss and Deep CORAL loss, the
+transfer losses for the source and target domains were obtained. Assum￾ing that the original single-modal signal accuracies of the target domain
+were Aeeg and Anirs, then the mixing ratio is:
+F = aFeeg−s + bFnirs−s (15)
+a = Aeeg
+Aeeg + Anirs
+, b = Anirs
+Aeeg + Anirs
+(16)
+where, F is the fused feature, and Feeg − s and Fnirs − s are the two kinds of
+features extracted from the source domain.
+The final loss function was defined as a weighted sum of the classifica￾tion loss and the modality-specific transfer losses. To improve the propa￾gation efficiency during the training process, the Adam optimizer was em￾ployed for backpropagation, with a learning rate set to 0.001. This helped
+to reduce overfitting of the model and improve its generalizability. The
+specific training steps are provided in Figure 8D and Table 7.
+Statistical Analysis: Data processing and model construction were im￾plemented using Python 3.10. Models were developed with PyTorch 1.12
+and CUDA 11.3, utilizing an Intel i5-13600K CPU and NVIDIA 4060Ti GPU
+for training. Evaluation metrics included accuracy, precision, recall, and
+F1-Score, presented as mean ± SD. The Friedman test (a non-parametric
+method for comparing multiple related samples) assessed significant dif￾ferences in cross-validated accuracy across models.
+Acknowledgements
+D.C. and J.S. contributed equally to this work. This work was supported by
+the Major Program (JD) of Hubei Province (2023BAA005), the Fundamen￾tal Research Funds for the Central Universities (YCJJ20251401), the Na￾tional Natural Science Foundation of China (92148206), the Key Research
+and Development Program of Wuhan (2024020702030123), Huazhong
+University of Science and Technology (2024JCYJ044) and the Research
+Fund of Tongji Hospital (2022ZHFY01, AI2024B03).
+Conflict of Interest
+L.H. is employed by Wuhan Neuracom Technology Development Co., Ltd.
+All other authors disclose no relevant relationships.
+Data Availability Statement
+Further information and data requests should be directed to the corre￾sponding authors.
+Keywords
+brain-computer interfaces, electroencephalograph, functional near in￾frared imaging, intracerebral hemorrhage, motor imagery, transfer learn￾ing
+Received: March 25, 2025
+Revised: August 9, 2025
+Published online: August 20, 2025
+[1] N. Guo, X. Wang, D. Duanmu, X. Huang, X. Li, Y. Fan, H. Li, Y. Liu, E.
+H. K. Yeung, M. K. T. To, J. Gu, F. Wan, Y. Hu, IEEE Trans. Neural Syst.
+Rehabil. Eng. 2022, 30, 1737.
+[2] M. A. Khan, R. Das, H. K. Iversen, S. Puthusserypady, Comput. Biol.
+Med. 2020, 123, 103843.
+[3] S. H. Lee, S. S. Kim, B. H. Lee, Physiother. Theory Pract. 2022, 38, 1126.
+[4] I. Gareev, O. Beylerli, T. Ilyasova, A. Mashkin, H. Shi, Brain Hemor￾rhages 2024, 5, 188.
+[5] D. Chen, Z. Zhao, S. Zhang, S. Chen, X. Wu, J. Shi, N. Liu, C. Pan, Y.
+Tang, C. Meng, X. Zhao, B. Tao, W. Liu, D. Chen, H. Ding, P. Zhang,
+Z. Tang, Transl. Stroke Res. 2024, 16, 975.
+[6] J. Magid-Bernstein, R. Girard, S. Polster, A. Srinath, S. Romanos, I. A.
+Awad, L. H. Sansing, Circ. Res. 2022, 130, 1204.
+[7] H. Zhang, L.e Jiao, S. Yang, H. Li, X. Jiang, J. Feng, S. Zou, Q. Xu, J.
+Gu, X. Wang, B. Wei, Int. J. Surg. 2024, 110, 5745.
+[8] K. B. Monteiro, M. D. S. Cardoso, V. R. D. C. Cabral, A. O. B. D. Santos,
+P. S. D. Silva, J. B. P. D. Castro, R. G. D. S. Vale, J. Stroke Cerebrovasc.
+Dis. 2021, 30, 105876.
+Adv. Sci. 2025, 12, e05426 e05426 (15 of 16) © 2025 The Author(s). Advanced Science published by Wiley-VCH GmbH
+ 21983844, 2025, 43, Downloaded from https://advanced.onlinelibrary.wiley.com/doi/10.1002/advs.202505426, Wiley Online Library on [03/12/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+www.advancedsciencenews.com www.advancedscience.com
+[9] R. Mane, Z. Wu, D. Wang, Stroke Vasc. Neurol. 2022, 7, 541.
+[10] A. Colucci, M. Vermehren, A. Cavallo, C. Angerhöfer, N. Peekhaus,
+L. Zollo, W.-S. Kim, N.-J. Paik, S. R. Soekadar, Neurorehab. Neural.
+Repair 2022, 36, 747.
+[11] D. S. Marín-Medina, P. A. Arenas-Vargas, J. C. Arias-Botero, M.
+Gómez-Vásquez, M. F. Jaramillo-López, J. M. Gaspar-Toro, Neurol.
+Sci. 2024, 45, 55.
+[12] X. Liu, W. Zhang, W. Li, S. Zhang, P. Lv, Y. Yin, BMC Neurol. 2023, 23,
+136.
+[13] Y. Chen, G. Zhang, L. Guan, C. Gong, B. Ma, H. Hao, L. Li, Natl. Sci.
+Rev. 2022, 9, nwac099.
+[14] S. Lin, J. Jiang, K. Huang, L. Li, X. He, P. Du, Y. Wu, J. Liu, X. Li, Z.
+Huang, Z. Zhou, Y. Yu, J. Gao, M. Lei, H. Wu, ACS Nano 2023, 17,
+24487.
+[15] J. Peksa, D. Mamchur, Sensors (Basel) 2023, 23, 6001.
+[16] Y. Kwak, W. J. Song, S. E. Kim, IEEE Trans. Neural Syst. Rehabil. Eng.
+2022, 30, 329.
+[17] B. Yu, L. Cao, J. Jia, C. Fan, Y. Dong, C. Zhu, Biomed. Signal Process.
+Control 2025, 100, 106943.
+[18] T. Xu, Z. Zhou, Y. Yang, Y. Li, J. Li, A. Bezerianos, H. Wang, IEEE Access
+2023, 11, 65277.
+[19] Z. Sun, Z. Huang, F. Duan, Y. Liu, IEEE Access 2020, 8, 89909.
+[20] C. Eastmond, A. Subedi, S. De, X. Intes, Neurophotonics 2022, 9,
+041411.
+[21] J. Chen, Y. Xia, X. Zhou, E. V. Rosas, A. Thomas, R. Loureiro, R. J.
+Cooper, T. Carlson, H. Zhao, Bioengineering 2023, 10, 1393.
+[22] K. S. Hong, M. J. Khan, M. J. Hong, Front. Hum. Neurosci. 2018, 12,
+246.
+[23] G. Cai, F. Zhang, B. Yang, S. Huang, T. Ma, IEEE J. Biomed. Health
+Inform. 2024, 28, 1971.
+[24] Y. Gao, B. Jia, M. Houston, Y. Zhang, IEEE Trans. Instrum. Meas. 2023,
+72, 1.
+[25] X. Zhang, Q. She, T. Tan, Y. Gao, Y. Ma, J. Zhang, Biomed. Signal Pro￾cess. Control 2023, 81, 104435.
+[26] J. Lee, M. Kim, D. Heo, J. Kim, M.-K. Kim, T. Lee, J. Park, H. Kim, M.
+Hwang, L. Kim, S.-P. Kim, Front. Hum. Neurosci. 2024, 18, 1320457.
+[27] G. Pfurtscheller, Vision Res. 2001, 41, 1257.
+[28] X. Li, Z. Zhang, L. Gao, L. Wen, IEEE Trans. Emerg. Topics Comput.
+Intell. 2021, 6, 690.
+[29] H. Cao, H. Shao, X. Zhong, Q. Deng, X. Yang, J. Xuan, J. Manuf. Syst.
+2022, 62, 186.
+[30] Y. Li, X. Zhang, D. Ming, Front. Neurosci. 2022, 16, 1062889.
+[31] E. Ergün, O. Aydemir, IEEE Trans. Cogn. Dev. Syst. 2020, 15,
+454.
+[32] Q. He, L. Feng, G. Jiang, P. Xie, IEEE Sens. J. 2022, 22, 20695.
+[33] S. J. Page, P. Levine, A. Leonard, Stroke 2007, 38, 1293.
+[34] C. J. Winstein, J. Stein, R. Arena, B. Bates, L. R. Cherney, S. C. Cramer,
+F. Deruyter, J. J. Eng, B. Fisher, R. L. Harvey, C. E. Lang, M. MacKay￾Lyons, K. J. Ottenbacher, S. Pugh, M. J. Reeves, L. G. Richards, W.
+Stiers, R. D. Zorowitz, Stroke 2016, 47, 98.
+[35] G. Kwakkel, B. J. Kollen, J. van der Grond, A. J. H. Prevo, Stroke 2003,
+34, 2181.
+[36] J. Shin, A. von Luhmann, B. Blankertz, D.-W. Kim, J. Jeong, H.-J.
+Hwang, K.-R. Muller, IEEE Trans. Neural Syst. Rehabil. Eng. 2017, 25,
+1735.
+[37] H. Liu, P. Wei, H. Wang, X. Lv, W. Duan, M. Li, Y. Zhao, Q. Wang, X.
+Chen, G. Shi, B.o Han, J. Hao, Sci. Data 2024, 11, 131.
+[38] M. R. Isaev, O. A. Mokienko, R. K.h. Lyukmanov, E. S. Ikonnikova,
+A. N. Cherkasova, N. A. Suponeva, M. A. Piradov, P. D. Bobrov, Sci.
+Data 2024, 11, 1168.
+[39] A. Chowdhury, H. Raza, Y. K. Meena, A. Dutta, G. Prasad, IEEE Trans.
+Cogn. Dev. Syst. 2017, 10, 1070.
+[40] M. Spüler, M. Bensch, S. Kleih, W. Rosenstiel, M. Bogdan, A. Kübler,
+Clin. Neurophysiol. 2012, 123, 1328.
+[41] A. Chowdhury, H. Raza, Y. K. Meena, A. Dutta, G. Prasad, J. Neurosci.
+Methods 2019, 312, 1.
+[42] G. Morone, I. Pisotta, F. Pichiorri, S. Kleih, S. Paolucci, M. Molinari,
+F. Cincotti, A. Kübler, D. Mattia, Arch. Phys. Med. Rehabil. 2015, 96,
+S71.
+[43] D. T. Bundy, L. Souders, K. Baranyai, L. Leonard, G. Schalk, R. Coker,
+D. W. Moran, T. Huskey, E. C. Leuthardt, Stroke 2017, 48, 1908.
+[44] F. Fahimi, Z. Zhang, W. B. Goh, T.-S. Lee, K. K. Ang, C. Guan, J. Neural
+Eng. 2019, 16, 026007.
+[45] K. Zhang, N. Robinson, S.-W. Lee, C. Guan, Neural. Netw. 2021, 136,
+1.
+[46] R. Zhang, Q. Zong, L. Dou, X. Zhao, Y. Tang, Z. Li, Biomed. Signal
+Process. Control 2021, 63, 102144.
+[47] S. An, S. Kim, P. Chikontwe, S. H. Park, IEEE Trans. Neural. Netw.
+Learn. Syst. 2023, 35, 15479.
+[48] A. G. Howard, M. Zhu, B. Chen, D. Kalenichenko, W. Wang, T.
+Weyand, M. Andreetto, H. Adam, arXiv 2017, 04861.
+[49] H. Wang, X. Ju, H. Zhu, H. Li, Comput., Mater. Cont. 2025, 82, 1413.
+[50] Y. Rubner, C. Tomasi, L. J. Guibas, Int. J. Comput. Vision 2000, 40, 99.
+[51] B. Sun, K. Saenko, in Computer Vision–ECCV 2016 Workshops: Amster￾dam, Springer, The Netherlands, 2016.
+[52] G. Andrew, R. Arora, J. Bilmes, K. Livescu, Proc. Mach. Learn. 2013,
+28, 1247.
+[53] D. Weenink, in Proceedings of the Institute of Phonetic Sciences of
+the University of Amsterdam, University of Amsterdam, Amsterdam,
+2003, pp. 81–99.
+Adv. Sci. 2025, 12, e05426 e05426 (16 of 16) © 2025 The Author(s). Advanced Science published by Wiley-VCH GmbH
+ 21983844, 2025, 43, Downloaded from https://advanced.onlinelibrary.wiley.com/doi/10.1002/advs.202505426, Wiley Online Library on [03/12/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
