@@ -301,6 +301,27 @@ def coral_loss(source, target, eps=1e-3):
     return (diff**2).sum() / (4 * d * d)
 
 
+def mmd_loss(source, target, bandwidths=(1.0, 2.0, 4.0, 8.0, 16.0)):
+    """Multi-kernel maximum mean discrepancy between two feature sets.
+
+    The paper uses the Wasserstein distance for source selection (Equation 2) and
+    compares its transfer framework against an MMD baseline (``TL-MMD`` in
+    Figure 5E), which aligns the two domains with this MMD term instead.
+    """
+    diff_ss = torch.cdist(source, source).pow(2)
+    diff_tt = torch.cdist(target, target).pow(2)
+    diff_st = torch.cdist(source, target).pow(2)
+    loss = 0.0
+    for bandwidth in bandwidths:
+        gamma = 1.0 / (2.0 * bandwidth**2)
+        loss = loss + (
+            torch.exp(-gamma * diff_ss).mean()
+            + torch.exp(-gamma * diff_tt).mean()
+            - 2.0 * torch.exp(-gamma * diff_st).mean()
+        )
+    return loss / len(bandwidths)
+
+
 def dcca_loss(source, target, n_components=8, eps=1e-3):
     """Negative top-k CCA correlation of the two feature sets (Equations 7-11)."""
     source = source - source.mean(dim=0, keepdim=True)
@@ -344,9 +365,9 @@ def cross_validate_subject(
         model = eeg_base_net(
             f1=f1,
             d=d,
-            n_classes=2,
-            in_channels=X.shape[1],
-            input_window_samples=X.shape[2],
+            n_outputs=2,
+            n_chans=X.shape[1],
+            n_times=X.shape[2],
         )
         accuracy = train_and_evaluate(
             model,
@@ -383,6 +404,7 @@ def train_with_transfer(
     alpha=0.1,
     val_fraction=0.2,
     patience=15,
+    transfer_loss="coral_dcca",
 ):
     """Supervised domain adaptation with Deep CORAL + DCCA (paper Equations 4-14).
 
@@ -391,6 +413,10 @@ def train_with_transfer(
     where the alignment terms act on the time-averaged feature maps of the
     two domains (64 features).  The feature extractor and the classification
     head are shared between domains.
+
+    ``transfer_loss`` selects the alignment term, mirroring the comparison in
+    the paper's Figure 5E: ``"coral_dcca"`` (the proposed framework),
+    ``"mmd"`` (the ``TL-MMD`` baseline) or ``"both"``.
     """
     torch.manual_seed(seed)
     model.to(device)
@@ -441,10 +467,14 @@ def train_with_transfer(
             )
             source_pooled = source_features.mean(dim=2)
             target_pooled = target_features.mean(dim=2)
-            loss = loss + alpha * (
-                coral_loss(source_pooled, target_pooled)
-                + dcca_loss(source_pooled, target_pooled)
-            )
+            alignment = torch.zeros((), device=source_pooled.device)
+            if transfer_loss in ("coral_dcca", "both"):
+                alignment = alignment + coral_loss(
+                    source_pooled, target_pooled
+                ) + dcca_loss(source_pooled, target_pooled)
+            if transfer_loss in ("mmd", "both"):
+                alignment = alignment + mmd_loss(source_pooled, target_pooled)
+            loss = loss + alpha * alignment
             loss.backward()
             optimizer.step()
 
@@ -494,6 +524,7 @@ def evaluate_transfer(
     seed=42,
     val_fraction=0.2,
     patience=15,
+    transfer_loss="coral_dcca",
 ):
     """Wasserstein source selection + transfer learning for every target subject.
 
@@ -501,7 +532,8 @@ def evaluate_transfer(
     accuracies come from the single-modality cross-validation (paper Table 7,
     step 1).  For each target subject the source subject with the largest
     trusted score is selected (steps 3-4) and used as extra training data with
-    Deep CORAL + DCCA alignment (steps 6-7).
+    Deep CORAL + DCCA alignment (steps 6-7); ``transfer_loss="mmd"`` switches the
+    alignment term to MMD to reproduce the ``TL-MMD`` baseline.
     """
     matrix, subjects = wasserstein_distance_matrix(data)
     scores = trusted_scores([accuracies[s] for s in subjects], matrix)
@@ -527,9 +559,9 @@ def evaluate_transfer(
             model = eeg_base_net(
                 f1=f1,
                 d=d,
-                n_classes=2,
-                in_channels=X_target.shape[1],
-                input_window_samples=X_target.shape[2],
+                n_outputs=2,
+                n_chans=X_target.shape[1],
+                n_times=X_target.shape[2],
             )
             accuracy = train_with_transfer(
                 model,
@@ -547,6 +579,7 @@ def evaluate_transfer(
                 alpha=alpha,
                 val_fraction=val_fraction,
                 patience=patience,
+                transfer_loss=transfer_loss,
             )
             fold_accuracies.append(accuracy)
             print(f"    fold {fold + 1}/{folds}: {accuracy * 100:.2f}%")
@@ -605,6 +638,15 @@ def main():
         help="mains-frequency notch in Hz applied before the 0.5-50 Hz band-pass "
         "(0 disables it); the paper does not mention this step but one session of "
         "Shin2017A subject 05 is dominated by 50 Hz without it",
+    )
+    parser.add_argument(
+        "--transfer-loss",
+        choices=("coral_dcca", "mmd", "both"),
+        default="coral_dcca",
+        help=(
+            "alignment term of the transfer loss: coral_dcca is the paper's "
+            "framework, mmd reproduces the TL-MMD baseline of its Figure 5E"
+        ),
     )
     args = parser.parse_args()
 
@@ -667,6 +709,7 @@ def main():
             seed=args.seed,
             val_fraction=args.val_fraction,
             patience=args.patience,
+            transfer_loss=args.transfer_loss,
         )
         transfer = np.array([result[0].mean() for result in results.values()])
         print(

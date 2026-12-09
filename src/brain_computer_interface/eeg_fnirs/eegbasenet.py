@@ -66,15 +66,15 @@ class EEGBaseNet(nn.Module):
         self,
         f1: int = 16,
         d: int = 4,
-        n_classes: int = 2,
-        in_channels: int = 30,
-        input_window_samples: int = 2000,
+        n_outputs: int = 2,
+        n_times: int = 2000,
+        n_chans: int = 30,
     ):
         super().__init__()
         self.f2 = f1 * d
 
         # Conv1：卷积核 63、padding 31，时间长度保持不变（2000 -> 2000）
-        self.conv1 = nn.Conv1d(in_channels, f1, kernel_size=63, padding=31)
+        self.conv1 = nn.Conv1d(n_chans, f1, kernel_size=63, padding=31)
         self.batch_norm1 = nn.BatchNorm1d(num_features=f1)
 
         # Conv2：无 padding，时间长度减少 kernel_size - 1（2000 -> 1971）
@@ -93,8 +93,8 @@ class EEGBaseNet(nn.Module):
 
         self.activation = nn.Sigmoid()
 
-        n_features = self.f2 * self._features_length(input_window_samples)
-        self.classifier = nn.Linear(n_features, n_classes)
+        n_features = self.f2 * self._features_length(n_times)
+        self.classifier = nn.Linear(n_features, n_outputs)
 
     @staticmethod
     def _features_length(n_times: int) -> int:

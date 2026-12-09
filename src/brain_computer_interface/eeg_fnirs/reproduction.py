@@ -17,15 +17,7 @@ def _():
         preprocess,
     )
 
-    return (
-        MOABBDataset,
-        Preprocessor,
-        exponential_moving_standardize,
-        multiply,
-        np,
-        preprocess,
-        torch,
-    )
+    return MOABBDataset, Preprocessor, multiply, np, preprocess, torch
 
 
 @app.cell
@@ -37,6 +29,11 @@ def _(MOABBDataset):
         dataset_kwargs={"accept": True},
     )
     return (dataset,)
+
+
+@app.cell
+def _():
+    return
 
 
 @app.cell
@@ -151,13 +148,7 @@ def _(np):
 
 
 @app.cell
-def _(
-    Preprocessor,
-    dataset,
-    exponential_moving_standardize,
-    multiply,
-    preprocess,
-):
+def _(Preprocessor, dataset, multiply, preprocess):
     low_cut_hz = 0.5  # low cut frequency for filtering
     high_cut_hz = 40  # high cut frequency for filtering
     # Parameters for exponential moving standardization
@@ -179,11 +170,11 @@ def _(
         #     apply_on_array=False,
         #     baseline_sec=baseline_sec,
         # ),
-        Preprocessor(
-            exponential_moving_standardize,  # Exponential moving standardization
-            factor_new=factor_new,
-            init_block_size=init_block_size,
-        ),
+        # Preprocessor(
+        #     exponential_moving_standardize,  # Exponential moving standardization
+        #     factor_new=factor_new,
+        #     init_block_size=init_block_size,
+        # ),
     ]
 
     # Transform the data
@@ -223,6 +214,7 @@ def _(dataset):
         preload=True,
     )
     print(f"{len(windows_dataset)} windows of shape {windows_dataset[0][0].shape}")
+    dataset
     return (windows_dataset,)
 
 
@@ -230,12 +222,13 @@ def _(dataset):
 def _(torch, windows_dataset):
     from brain_computer_interface.eeg_fnirs.eegbasenet import EEGBaseNet
     from braindecode.util import set_random_seeds
+    from braindecode.models import EEGNet
 
     cuda = torch.cuda.is_available()  # check if GPU is available, if True chooses to use it
     device = "cuda" if cuda else "cpu"
     if cuda:
         torch.backends.cudnn.benchmark = True
-    seed = 42
+    seed = 2026
     set_random_seeds(seed=seed, cuda=cuda)
 
     n_classes = 2
@@ -249,9 +242,9 @@ def _(torch, windows_dataset):
     model = EEGBaseNet(
         f1=16,
         d=4,
-        n_classes=n_classes,
-        in_channels=n_chans,
-        input_window_samples=n_times,
+        n_outputs=n_classes,
+        n_chans=n_chans,
+        n_times=n_times,
     )
 
     # Display torchinfo table describing the model
@@ -271,11 +264,12 @@ def _(np, windows_dataset):
     ).astype(np.float32)
     y = np.array([windows_dataset[i][1] for i in range(len(windows_dataset))])
     print(f"X: {X.shape}, y: {y.shape}, class counts: {np.bincount(y)}")
+    y
     return X, y
 
 
 @app.cell
-def _(EEGBaseNet, X, device, n_chans, n_times, np, torch, y):
+def _(EEGBaseNet, X, device, n_chans, n_times, torch, y):
     from braindecode import EEGClassifier
     from sklearn.model_selection import StratifiedKFold, cross_validate
     from skorch.callbacks import EarlyStopping
@@ -287,15 +281,15 @@ def _(EEGBaseNet, X, device, n_chans, n_times, np, torch, y):
         EEGBaseNet,
         module__f1=16,
         module__d=4,
-        module__n_classes=2,
-        module__in_channels=n_chans,
-        module__input_window_samples=n_times,
+        module__n_outputs=2,
+        module__n_chans=n_chans,
+        module__n_times=n_times,
         criterion=torch.nn.CrossEntropyLoss,
         optimizer=torch.optim.Adam,
-        optimizer__lr=1e-3,
-        batch_size=16,
-        max_epochs=100,
-        train_split=ValidSplit(0.2, stratified=True),
+        optimizer__lr=1e-4,
+        batch_size=12,
+        max_epochs=200,
+        train_split=ValidSplit(0.2),
         callbacks=[EarlyStopping(patience=20)],
         device=device,
         verbose=1,
@@ -313,13 +307,6 @@ def _(EEGBaseNet, X, device, n_chans, n_times, np, torch, y):
     for metric in ("accuracy", "precision", "recall", "f1"):
         values = scores[f"test_{metric}"]
         print(f"{metric:>9}: {values.mean() * 100:.2f} +- {values.std() * 100:.2f}%")
-    return clf, scores
-
-
-@app.cell
-def _(windows_dataset):
-    windows_dataset
-
     return
 
 

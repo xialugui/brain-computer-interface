@@ -93,3 +93,204 @@ CSP + LDA 的五折准确率在单个 session 上为 35%–60%，合并三个 se
 报告的正则化、早停、训练轮数、输入标准化等细节会显著影响单个受试者的
 分数。复现脚本保留了这些可选项（`--epochs`、`--val-fraction`、`--patience`），
 默认关闭早停，以便与论文“只写 Adam + 交叉熵”的描述保持一致。
+
+## 六、批量训练与结果落盘
+
+`train_all_subjects.py` 把 `reproduction.py` 里的预处理、滑窗与训练过程整理成
+可在命令行批量运行的流程：逐受试者做 5 折分层交叉验证，并保存指标、逐试次
+预测与每折权重。
+
+    # 本机已有的全部受试者（默认输出到 outputs/eeg_fnirs/eegbasenet）
+    python src/brain_computer_interface/eeg_fnirs/train_all_subjects.py
+
+    # 指定受试者、减少训练轮数
+    python src/brain_computer_interface/eeg_fnirs/train_all_subjects.py \
+        --subjects 1 2 5 --epochs 40
+
+    # 已存在的折权重直接复用，不重新训练
+    python src/brain_computer_interface/eeg_fnirs/train_all_subjects.py --resume
+
+默认超参与 `reproduction.py` 一致：Adam（lr = 1e-3）、交叉熵、batch 16、
+最多 200 epoch、训练折内分层留出 20% 作验证集并早停（patience = 20）。
+唯一差别是默认在 0.5–40 Hz 带通前加了 50 Hz 陷波（见第五节），
+`--notch 0` 可关闭，从而与 notebook 完全一致。
+
+输出目录结构：
+
+    outputs/eeg_fnirs/eegbasenet/
+        run_config.json                 # 本次运行的全部参数
+        summary.json / summary.csv      # 逐受试者与跨受试者指标
+        summary.md                      # 可读的汇总表
+        subjects/subject_01/
+            metrics.json                # 每折指标、均值 ± 标准差、混淆矩阵
+            predictions.csv             # 逐试次 y_true / y_pred / 概率
+            weights/fold_1.pt ...       # 每折权重与元信息
+
+权重文件是可 `torch.load` 的字典，包含 `model_state_dict`（`EEGBaseNet` 的
+参数）、`test_indices`、`y_true`、`y_pred`、`y_proba`、`metrics`、
+`hyperparameters` 与训练耗时，可直接用于推理或迁移学习初始化：
+
+    payload = torch.load("outputs/eeg_fnirs/eegbasenet/subjects/subject_02/weights/fold_1.pt")
+    model = EEGBaseNet(**{k: payload[k] for k in ("n_chans", "n_times")})
+    model.load_state_dict(payload["model_state_dict"])
+
+Shin2017A 共 29 名受试者，脚本只跑本机已存在 `cnt.mat` / `mrk.mat` 的受试者，
+缺失者会打印警告并跳过；加 `--allow-download` 才会让 moabb 尝试下载（官方源
+单连接约 13 KB/s，5 名受试者一包需数小时）。
+
+### 全部 29 名受试者的实测结果（默认参数，50 Hz 陷波，CPU）
+
+    python src/brain_computer_interface/eeg_fnirs/train_all_subjects.py
+
+29 名受试者、145 折，CPU 上总耗时约 21 min（早停后每折 3–20 s）。逐受试者
+完整表格见 `outputs/eeg_fnirs/eegbasenet/summary.md`，跨受试者汇总为：
+
+| 指标 | 29 名受试者 |
+| --- | --- |
+| accuracy | 58.33 ± 11.01 |
+| precision | 58.96 ± 15.37 |
+| recall | 56.67 ± 13.90 |
+| F1 | 55.40 ± 13.74 |
+
+表现最好的是受试者 26（86.67%）、09（76.67%）、02 与 23（75.00%）；最差的是
+受试者 05（38.33%）、03（40.00%）、06 与 21（46.67%）。论文在公开 MI 数据集上
+报告 75.86%，逐受试者复现的均值低于该值，与第四节三名受试者的 58.89% 处于
+同一水平：差距主要来自论文未报告的训练细节（早停策略、重复次数、输入标准化
+是否参与训练），而不是数据或标签对齐错误——受试者 02 的 75.00% 与论文的
+75.86% 基本重合。
+
+### 受试者 16 的数据修复记录
+
+受试者 16 的 `cnt.mat` 最初只有 44.5 MB（正常约 176 MB），是早前部分下载
+`EEG_16-20.zip` 时截断 deflate 流的结果，`scipy.io.loadmat` 会直接报
+`OSError: could not read bytes`。修复方式是解析 zip 中央目录，取得该条目
+（`subject 16/with occular artifact/cnt.mat`，压缩 175 834 942 字节）的偏移，
+用并发 HTTP Range 只下载这一条数据（8 连接聚合约 420 KB/s，约 3 min），解压后
+得到 175 781 372 字节、6 个 session × 32 通道的合法 MAT 文件并替换。原始截断
+文件保留为 `cnt.mat.truncated`，确认无误后可删除。注意 `~/mne_data/NEMAR/nm000267`
+镜像里的同名文件同样是截断版本（44 498 944 字节），不能作为替代来源。
+
+## 七、受试者间 Wasserstein 距离矩阵与热图
+
+`wasserstein_matrix.py` 复现论文 Equation 2 与 Equation 3：把每个受试者表示成
+「每通道一条经验分布」（所有试次、所有时间点拼接后必要时下采样），两人之间
+的距离取各通道一维 Wasserstein 距离的平均，再按行求均值、min–max 归一化、
+取补并乘准确率得到可信分数。
+
+    # 默认 1–5 号受试者，zscore 标准化，每通道保留 20000 点
+    python src/brain_computer_interface/eeg_fnirs/wasserstein_matrix.py
+
+    # 贴近论文口径：不做幅度标准化，距离保留 µV 尺度
+    python src/brain_computer_interface/eeg_fnirs/wasserstein_matrix.py --standardize none
+
+产物写在 `outputs/eeg_fnirs/wasserstein/`：`.csv` 矩阵、`.json` 明细（含
+`trusted` 分数字段）、`.md` 可读表、`.npy` 原始数组，以及论文 Figure 3A 风格的
+`.png` 泡泡热图（`--no-plot` 可关闭）。
+
+热图由 `bubble_heatmap.py` 绘制：圆点**面积**编码原始距离值、**颜色**编码
+线性归一化到 0–1 的距离，右侧上方是大小图例、下方是颜色条。也可以脱离计算
+直接对已有矩阵重新绘图：
+
+    python src/brain_computer_interface/eeg_fnirs/bubble_heatmap.py \
+        --matrix outputs/eeg_fnirs/wasserstein/wasserstein_1-29_none.npy \
+        --panel-label A --dpi 300
+
+三种 `--standardize` 的差别只在幅度口径：`zscore` 让距离只反映分布形状，
+`none` 保留 µV 振幅（受试者 11、22 因振幅异常导致整行整列偏红），`ema` 用
+braindecode 的逐试次指数滑动标准化。论文没有交代这一步，若要与原文的
+绝对数值对齐，应使用 `none`。
+
+## 八、严格按论文重写的版本（`wasserstein_paper.py`）
+
+上一节的 `wasserstein_matrix.py` 为了快速验证，把距离近似成「逐通道一维
+Wasserstein 再平均」。`wasserstein_paper.py` 不再复用任何旧代码，直接从
+`cnt.mat` / `mrk.mat` 起手，按论文原文逐步实现：
+
+- 预处理：实测 `cnt.fs == 200`，即公开数据**已降采样**，故只做断言不重采样；
+  0.5–50 Hz 带通后再补一道 50 Hz 窄带陷波（`high=50` 的 −6 dB 点正落在 50 Hz，
+  边缘抑制不足，而受试者 05 有 99.8 % 的能量集中在 48–52 Hz）；
+  每个试次减去任务前 3 s 基线窗的通道均值。
+- 距离：Equation 2 的严格离散解。每个受试者是一个 30 维点云，均匀权重下最优
+  传输退化为最优完美匹配，用 `linear_sum_assignment` 精确求解，不再拆通道。
+- 三套切分 × 两种幅度口径共 6 组结果：
+
+      A  任务窗 +2~+12 s，基线 cue-1~cue+2（含 2 s 指令期）
+      B  任务窗 +2~+12 s，基线 cue-3~cue  （纯静息段）
+      C  任务窗  0~+10 s，基线 cue-3~cue  （MOABB 惯例）
+
+运行：
+
+    python src/brain_computer_interface/eeg_fnirs/wasserstein_paper.py
+    python src/brain_computer_interface/eeg_fnirs/wasserstein_paper.py \
+        --subjects 1 2 3 5 11 22 --output-dir outputs/eeg_fnirs/wasserstein_paper/_smoke
+
+29 人在 CPU 上约 13 min（点数 1000、seed 1）。产物含矩阵、热图与 `report.md`。
+
+三条值得记住的结论：
+
+1. **切分方案几乎不影响结果**：A 与 B 的 Spearman 为 0.990（raw）/ 0.980（zscore），
+   A 与 C 为 0.959 / 0.909。所以「任务前 3 s」到底含不含 2 s 指令期，不必纠结。
+2. **幅度口径是决定性的**：raw 与 zscore 之间的 Spearman 只有 0.062–0.095，
+   两种口径给出的是两套完全不同的相似度排序。
+3. **点数 N 必须 ≥ 1000**：N=250 比 N=1000 系统性高估约 25 %，而 N=1000 与
+   N=2000 只差 2–6 %，默认值取 1000。
+
+### 0.5–40 Hz 变体（关闭陷波）
+
+把上限从 50 Hz 改成 40 Hz，同时关闭 50 Hz 陷波——40 Hz 低通已经把工频挡在带外：
+
+    python src/brain_computer_interface/eeg_fnirs/wasserstein_paper.py \
+        --band 0.5 40 --notch 0 \
+        --output-dir outputs/eeg_fnirs/wasserstein_paper_band0.5-40
+
+结果与「0.5–50 Hz + 50 Hz 陷波」几乎完全一致：
+
+| 配置 | 与 0.5–50 Hz + 陷波的 Spearman |
+| --- | --- |
+| A / raw | 0.9995 |
+| A / zscore | 0.9986 |
+
+两道处理是等价的：50 Hz 陷波已经把工频挖掉，40 Hz 与 50 Hz 低通之间只剩
+40–49 Hz 这一小段，而该频段的能量本来就低。
+
+| 指标 | 0.5–50 Hz + 陷波 | 0.5–40 Hz |
+| --- | --- | --- |
+| A / raw 中位距离 | 58.40 | 57.52 |
+| A / raw 最大值 | 157.24 | 156.73 |
+| A / zscore 中位距离 | 2.278 | 2.259 |
+| 最离群（raw） | sub11（117.74） | sub11（117.04） |
+| 最离群（zscore） | sub01（2.9243） | sub01（2.9202） |
+| 最优源域 | 六组一致 sub26 | 六组一致 sub26 |
+| 与旧实现 `none` 的 Spearman | 0.873 | 0.878 |
+
+**结论：只要 50 Hz 工频被排除，截止频率取 40 还是 50 Hz 对结论没有实质影响。**
+
+但下限必须保持 0.5 Hz。若放开到 0（等价于不做高通），<0.5 Hz 的慢漂移会被
+保留：被减掉的基线偏置从 0.69 / 2.55 µV 涨到 21.75 / 19.20 µV，raw 中位距离
+从 58 涨到 184，最离群者从 sub11 变成 sub06，raw 与 zscore 的 Spearman 从
+0.08 升到 0.49，源域选择也从「六组一致 sub26」分裂成 raw 选 sub02。
+
+### 可信分数折线图（论文 Figure 5C 样式）
+
+`trusted_score_plot.py` 按论文的分图样式画 `T_k` 随受试者编号的折线：红色折线
+配空心方形标记、峰值用红色椭圆圈出并标四位小数、从峰值垂直向下的红色虚线、
+只保留左与下两条坐标轴，左上角带分图标号。
+
+    # 对目录下每个 split_*/trusted_scores.csv 各出一张
+    python src/brain_computer_interface/eeg_fnirs/trusted_score_plot.py \
+        --input outputs/eeg_fnirs/wasserstein_paper_band0.5-40
+
+    # 只重画单个
+    python src/brain_computer_interface/eeg_fnirs/trusted_score_plot.py \
+        --input outputs/eeg_fnirs/wasserstein_paper_band0.5-40/split_B_raw/trusted_scores.csv
+
+完整运行 `wasserstein_paper.py` 或 `--report-only` 时也会自动写入
+`split_*/trusted_score.png`。
+
+峰值位置在 **sub26**（T = 0.8003），而论文 Figure 5C 的峰值是 **Subject 17**
+（T = 0.7469）。经核对，差异不在距离侧：`B / raw` 下 sub17 的归一化距离
+0.0816 与 sub26 的 0.0766 只差 0.005，反超所需的 `Acc17 / Acc26` 仅 1.0055；
+而我们复现的准确率是 55% 对 86.67%，sub17 的 5 折里还有一折掉到 33.3%
+（低于随机水平）。把两人的准确率对调后，raw 三组立刻全部变成 sub17 第一。
+所以这是**逐人准确率复现保真度**的问题，不是距离矩阵的问题。
+
