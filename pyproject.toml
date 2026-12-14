@@ -3,12 +3,18 @@ name = "brain-computer-interface"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.13,<3.14"
 dependencies = [
     "braindecode>=1.8.1",
+    "einops>=0.8",
     "hopfieldkit>=0.1.0",
     "loguru>=0.7.3",
     "moabb>=1.7.2",
+    # 本机驱动 550.54.14 只支持到 CUDA 12.4，因此 Linux 显式固定 cu124 构建；
+    # 其它平台没有 cu124 wheel，显式给一个非 Linux 的 torch 版本，让 uv 按平台分叉。
+    "torch==2.6.0+cu124; sys_platform == 'linux'",
+    "torch==2.14.1; sys_platform != 'linux'",
+    "torchaudio==2.6.0+cu124; sys_platform == 'linux'",
 ]
 
 
@@ -23,3 +29,13 @@ build-backend = "uv_build"
 [[tool.uv.index]]
 url = "https://pypi.tuna.tsinghua.edu.cn/simple"
 default = true
+
+# CUDA 12.4 的官方 wheel 索引：torch/torchaudio 的 +cu124 构建只在这里发布。
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu124", marker = "sys_platform == 'linux'" }]
+torchaudio = [{ index = "pytorch-cu124", marker = "sys_platform == 'linux'" }]

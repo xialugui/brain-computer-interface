@@ -129,6 +129,22 @@ def load_subject(subject, window_seconds=10.0, notch_hz=50.0):
     ``X`` 形状为 ``(n_trials, n_chans, n_times)``，例如 ``(60, 30, 2000)``，
     单位为 µV；``y`` 中 0 为左手、1 为右手运动想象。
 
+    只关心张量时用这个函数；需要通道名（例如构造头皮地形图）时用
+    ``load_subject_with_channels``。
+    """
+    X, y, _ = load_subject_with_channels(
+        subject, window_seconds=window_seconds, notch_hz=notch_hz
+    )
+    return X, y
+
+
+def load_subject_with_channels(subject, window_seconds=10.0, notch_hz=50.0):
+    """加载并预处理单个受试者，返回 ``(X, y, ch_names)``。
+
+    ``X`` 形状为 ``(n_trials, n_chans, n_times)``，例如 ``(60, 30, 2000)``，
+    单位为 µV；``y`` 中 0 为左手、1 为右手运动想象；``ch_names`` 是预处理
+    （挑选 EEG 通道）之后剩下的通道名，顺序与 ``X`` 的第二维一致。
+
     Parameters
     ----------
     subject : int
@@ -177,7 +193,8 @@ def load_subject(subject, window_seconds=10.0, notch_hz=50.0):
     )
     X = np.stack([windows[i][0] for i in range(len(windows))]).astype(np.float32)
     y = np.array([windows[i][1] for i in range(len(windows))], dtype=np.int64)
-    return X, y
+    ch_names = list(dataset.datasets[0].raw.info["ch_names"])
+    return X, y, ch_names
 
 
 def compute_metrics(y_true, y_pred):

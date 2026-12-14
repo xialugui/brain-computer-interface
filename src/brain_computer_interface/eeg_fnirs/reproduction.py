@@ -24,16 +24,11 @@ def _():
 def _(MOABBDataset):
     dataset = MOABBDataset(
         dataset_name="Shin2017A",
-        subject_ids=[1],
+        # subject_ids=[1],
         # dataset_load_kwargs={"accept": True},
         dataset_kwargs={"accept": True},
     )
     return (dataset,)
-
-
-@app.cell
-def _():
-    return
 
 
 @app.cell
