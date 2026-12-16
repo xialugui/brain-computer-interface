@@ -1,6 +1,26 @@
-from torch.nn import Dropout
+import math
+
 import torch
-from torch import nn, tensor
+from torch import nn
+from torch.nn import Dropout
+
+
+class DotProductAttention(nn.Module):
+    def __init__(self, dropout, **kwargs):
+        super().__init__(**kwargs)
+        self.dropout = nn.Dropout(dropout)
+
+    def forward(
+        self,
+        queries: torch.Tensor,
+        keys: torch.Tensor,
+        values: torch.Tensor,
+        valid_lens: torch.Tensor | None,
+    ):
+        d = queries.shape[-1]
+        scores = torch.bmm(queries, keys.transpose(1, 2)) / math.sqrt(d)
+        self.attention_weights = masked_softmax(scores, valid_lens)
+        return torch.bmm(self.dropout(self.attention_weights), values)
 
 
 class AdditiveAttention(nn.Module):
@@ -9,14 +29,14 @@ class AdditiveAttention(nn.Module):
         query_size: int,
         key_size: int,
         num_hiddens: int,
-        dropout: Dropout,
+        dropout: float,
         **kwargs,
     ):
         super().__init__(**kwargs)
         self.W_q = nn.Linear(query_size, num_hiddens, bias=False)
         self.W_k = nn.Linear(key_size, num_hiddens, bias=False)
         self.w_v = nn.Linear(num_hiddens, 1, bias=False)
-        self.dropout = dropout
+        self.dropout = Dropout(dropout)
 
     def forward(self, queries, keys, values, valid_lens):
         queries, keys = self.W_q(queries), self.W_k(keys)
