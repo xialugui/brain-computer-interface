@@ -18,9 +18,13 @@ dependencies = [
 ]
 
 
-
 [dependency-groups]
-dev = ["marimo>=0.25.2"]
+dev = [
+    "marimo>=0.25.2",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pytest-xdist>=3.9.0",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14"]
@@ -39,3 +43,13 @@ explicit = true
 [tool.uv.sources]
 torch = [{ index = "pytorch-cu124", marker = "sys_platform == 'linux'" }]
 torchaudio = [{ index = "pytorch-cu124", marker = "sys_platform == 'linux'" }]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"] # src 布局下让 pytest 直接定位到源码
+addopts = [
+    "-ra",
+    "--import-mode=importlib", # 配合 src 布局，避免 sys.path 污染
+    "--strict-markers",        # 未注册的 marker 直接报错
+]
+markers = ["unit: 纯单元测试，无外部依赖", "integration: 需要数据库/网络等外部服务", "slow: 耗时较长的测试"]
