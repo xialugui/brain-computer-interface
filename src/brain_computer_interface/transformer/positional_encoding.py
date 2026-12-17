@@ -17,6 +17,6 @@ class PositionalEncoding(nn.Module):
         self.P[:, :, 0::2] = torch.sin(X)
         self.P[:, :, 1::2] = torch.cos(X)
 
-    def forward(self, X):
-        X = X + self.P[:, : X.shape[1], :].to(X.device)
+    def forward(self, X, offset=0):
+        X = X + self.P[:, offset : offset + X.shape[1], :].to(X.device)
         return self.dropout(X)

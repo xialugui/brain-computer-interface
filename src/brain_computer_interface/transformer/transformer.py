@@ -249,7 +249,11 @@ class TransformerDecoder(AttentionDecoder):
         return [enc_outputs, enc_valid_lens, [None] * self.num_layers]
 
     def forward(self, X, state):
-        X = self.pos_encoding(self.embedding(X) * math.sqrt(self.num_hiddens))
+        # 训练时 state[2] 全为 None，偏移为 0；
+        # 逐词元预测时 state[2][0] 已缓存之前解码出的前缀，位置编码要接着往后偏移，
+        # 否则每一步都会错用位置 0 的编码。
+        offset = 0 if state[2][0] is None else state[2][0].shape[1]
+        X = self.pos_encoding(self.embedding(X) * math.sqrt(self.num_hiddens), offset)
         self._attention_weights = [[None] * len(self.blks) for _ in range(2)]
         for i, blk in enumerate(self.blks):
             blk = cast(DecoderBlock, blk)
