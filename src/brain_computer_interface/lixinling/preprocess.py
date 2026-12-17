@@ -63,7 +63,7 @@ class PreprocessResult:
 
 def load_resting(subject: RestingSubject) -> mne.io.RawArray:
     """读取一名被试的静息态记录并转成 MNE ``RawArray``（单位 V）。"""
-    recording = read_curry(subject.zip_path, subject.resting_stem)
+    recording = read_curry(subject.source_path, subject.resting_stem)
     return to_mne_raw(recording)
 
 

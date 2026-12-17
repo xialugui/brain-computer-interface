@@ -4,4 +4,5 @@
 **.pyc
 outputs/
 **.zip
-**.pdf
+**/data/ad/**
+**/data/hc/**
